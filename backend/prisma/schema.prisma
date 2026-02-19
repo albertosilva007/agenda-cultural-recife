@@ -1,0 +1,114 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [postgis]
+}
+
+// Modelo de Usuário (para futura autenticação)
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  nome      String
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Modelo principal: Evento Cultural
+model Evento {
+  id                String   @id @default(uuid())
+  nome              String
+  descricao         String?  @db.Text
+  dataInicio        DateTime
+  dataFim           DateTime?
+  
+  // Localização
+  localNome         String
+  localEndereco     String
+  localBairro       String
+  localCidade       String   @default("Recife")
+  localZona         String?  // Norte, Sul, Leste, Oeste, Centro
+  ehPeriferia       Boolean  @default(false)
+  
+  // Coordenadas geográficas (PostGIS)
+  latitude          Float
+  longitude         Float
+  
+  // Informações do evento
+  tipo              TipoEvento
+  categoria         String?
+  preco             Float?
+  ehGratuito        Boolean  @default(true)
+  urlOrigem         String?
+  imagemUrl         String?
+  
+  // Metadados
+  fonte             FonteEvento
+  schemaOrgJson     Json?    // Schema.org/Event completo
+  
+  // Métricas
+  visualizacoes     Int      @default(0)
+  compartilhamentos Int      @default(0)
+  
+  // Status
+  ativo             Boolean  @default(true)
+  verificado        Boolean  @default(false)
+  
+  // Timestamps
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  
+  @@index([dataInicio])
+  @@index([localBairro])
+  @@index([tipo])
+  @@index([ehGratuito])
+  @@index([latitude, longitude])
+}
+
+// Enum: Tipos de Evento
+enum TipoEvento {
+  SHOW
+  TEATRO
+  EXPOSICAO
+  CINEMA
+  FESTIVAL
+  PALESTRA
+  WORKSHOP
+  DANCA
+  LITERATURA
+  ARTES_VISUAIS
+  MUSICA
+  CULTURA_POPULAR
+  GASTRONOMIA
+  OUTRO
+}
+
+// Enum: Fonte do Evento
+enum FonteEvento {
+  INSTAGRAM
+  FACEBOOK
+  SITE_OFICIAL
+  BLOG
+  WHATSAPP
+  MANUAL
+  API_EXTERNA
+}
+
+// Tabela de Log de Scraping
+model ScrapingLog {
+  id           String   @id @default(uuid())
+  fonte        FonteEvento
+  url          String?
+  status       String   // sucesso, erro, parcial
+  eventosNovos Int      @default(0)
+  mensagemErro String?  @db.Text
+  createdAt    DateTime @default(now())
+}
